@@ -1,0 +1,265 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://civic-app/schemas/canonical_event/v1.0.0",
+  "title": "CanonicalEvent",
+  "description": "Normalised representation of a single legislative event from any supported Canadian source. Rev A — 2026-06-25.",
+  "type": "object",
+  "required": ["schema_version", "id", "source", "jurisdiction", "event_type", "occurred_at", "title"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Increment minor on additive changes, major on breaking changes."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:[^\\s]+$",
+      "description": "Globally unique. Format: {source_platform}:{source_local_id}. Example: openparliament_ca:bills/44-1/C-55"
+    },
+    "source": {
+      "type": "object",
+      "required": ["platform", "url", "fetched_at", "adapter_version"],
+      "additionalProperties": false,
+      "properties": {
+        "platform": {
+          "type": "string",
+          "enum": ["openparliament_ca", "legisinfo", "legistar", "civicweb", "escribe", "primegov", "manual"],
+          "description": "Identifies the upstream adapter. Each string maps 1:1 to an adapter module."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Canonical URL at the source. This is the primary source link presented to users."
+        },
+        "fetched_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 UTC timestamp of when the raw payload was retrieved."
+        },
+        "raw": {
+          "type": "object",
+          "description": "Verbatim source payload. Required for audit trail. Never mutated after ingestion."
+        },
+        "adapter_version": {
+          "type": "string",
+          "description": "Semver of the adapter that produced this event. Enables schema migrations."
+        }
+      }
+    },
+    "jurisdiction": {
+      "type": "object",
+      "required": ["level", "name", "country"],
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["federal", "provincial", "territorial", "municipal"]
+        },
+        "country": {
+          "type": "string",
+          "const": "CA"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable. 'Canada', 'Province of Ontario', 'City of Ottawa'."
+        },
+        "province_territory": {
+          "type": "string",
+          "pattern": "^CA-[A-Z]{2}$",
+          "description": "ISO 3166-2:CA subdivision code, e.g. 'CA-ON'. Required for provincial and municipal levels."
+        },
+        "census_subdivision_id": {
+          "type": "string",
+          "pattern": "^\\d{7}$",
+          "description": "Statistics Canada 7-digit Census Subdivision UID. Required for municipal level."
+        }
+      }
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "bill_introduced",
+        "bill_reading",
+        "bill_amended",
+        "bill_passed",
+        "bill_royal_assent",
+        "vote_recorded",
+        "debate_statement",
+        "committee_meeting",
+        "council_agenda_item",
+        "council_vote",
+        "data_gap"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Best known time in UTC. Use T00:00:00Z when only date is known."
+    },
+    "occurred_at_precision": {
+      "type": "string",
+      "enum": ["year", "month", "day", "minute", "second"],
+      "default": "day",
+      "description": "Precision of occurred_at. Prevents false confidence in date-only sources."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Short human-readable label. English primary; bilingual sources append French with ' / ' separator."
+    },
+    "title_fr": {
+      "type": "string",
+      "description": "French title when available separately from title."
+    },
+    "body": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the legislative body, e.g. 'House of Commons', 'Ottawa City Council'."
+        },
+        "short_name": {"type": "string"},
+        "body_type": {
+          "type": "string",
+          "enum": ["house", "senate", "legislature", "council", "committee", "board", "tribunal"]
+        }
+      }
+    },
+    "actors": {
+      "type": "array",
+      "description": "People exercising public authority in this event. Only public actors in their official capacity.",
+      "items": {
+        "type": "object",
+        "required": ["role"],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "sponsor", "mover", "seconder",
+              "voter_yea", "voter_nay", "voter_abstain", "voter_absent", "voter_paired",
+              "speaker", "chair", "member"
+            ]
+          },
+          "name": {"type": "string"},
+          "party": {"type": "string"},
+          "constituency": {"type": "string"},
+          "source_id": {
+            "type": "string",
+            "description": "ID in source system. Used to join across events."
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": ["object", "null"],
+      "description": "Result of the event. Null means outcome not yet determined or not applicable.",
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": ["passed", "defeated", "withdrawn", "deferred", "in_progress", "unknown"]
+        },
+        "yeas": {"type": "integer", "minimum": 0},
+        "nays": {"type": "integer", "minimum": 0},
+        "abstentions": {"type": "integer", "minimum": 0},
+        "paired": {"type": "integer", "minimum": 0},
+        "recorded_vote": {
+          "type": "boolean",
+          "description": "False means outcome recorded but individual votes are not. This is the norm for many municipalities."
+        }
+      }
+    },
+    "bill_ref": {
+      "type": ["object", "null"],
+      "description": "Non-null when this event relates to a specific bill.",
+      "additionalProperties": false,
+      "properties": {
+        "number": {"type": "string", "description": "e.g. 'C-55', 'S-6', 'Bill 7'"},
+        "session": {"type": "string", "description": "e.g. '44-1' for 44th Parliament 1st session"},
+        "legisinfo_id": {"type": ["string", "integer"]},
+        "home_chamber": {"type": "string", "enum": ["house", "senate", "legislature"]}
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rel", "href"],
+        "additionalProperties": false,
+        "properties": {
+          "rel": {
+            "type": "string",
+            "enum": ["self", "full_text", "video", "minutes", "agenda", "legisinfo", "openparliament"]
+          },
+          "href": {"type": "string", "format": "uri"},
+          "lang": {"type": "string", "enum": ["en", "fr"]}
+        }
+      }
+    },
+    "data_gap": {
+      "type": ["object", "null"],
+      "description": "Populated ONLY when event_type is 'data_gap'. Surfaces the absence of data as a first-class fact, not silence.",
+      "additionalProperties": false,
+      "properties": {
+        "gap_type": {
+          "type": "string",
+          "enum": [
+            "votes_not_recorded",
+            "attendance_not_published",
+            "minutes_not_available",
+            "platform_scrape_blocked",
+            "access_restricted",
+            "no_open_data_portal"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "description": "Plain-language explanation of what data is missing and why."
+        },
+        "affects_period_start": {"type": "string", "format": "date"},
+        "affects_period_end": {"type": "string", "format": "date"}
+      }
+    },
+    "enrichments": {
+      "type": ["object", "null"],
+      "description": "AI-generated layer. All sub-fields are labelled generated and must never be presented without source_clause_quoted.",
+      "additionalProperties": false,
+      "properties": {
+        "plain_language_summary": {
+          "type": ["object", "null"],
+          "required": ["text", "model_id", "generated_at", "source_clause_quoted", "disclaimer"],
+          "additionalProperties": false,
+          "properties": {
+            "text": {"type": "string"},
+            "model_id": {"type": "string"},
+            "generated_at": {"type": "string", "format": "date-time"},
+            "source_clause_quoted": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Verbatim primary-source text this summary was derived from. MUST be shown alongside summary in any UI."
+            },
+            "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+            "disclaimer": {
+              "type": "string",
+              "const": "This summary was generated by AI and may contain errors. Always verify against the primary source linked above.",
+              "description": "Constant string that MUST be displayed to users."
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Generated topic tags, e.g. ['housing', 'zoning', 'climate']."
+        },
+        "policy_areas": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    }
+  }
+}

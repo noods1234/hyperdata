@@ -1,0 +1,25 @@
+{
+  "_comment": "Recorded fixture from documented openparliament.ca API schema. Source: https://api.openparliament.ca/bills/42-1/C-55/ and openparliament.ca/api/ documentation. NOT from a live probe (egress policy blocked live requests in this environment).",
+  "session": "44-1",
+  "legisinfo_id": 11760,
+  "introduced": "2021-11-24",
+  "name": {
+    "en": "An Act to amend the Criminal Code and the Canadian Human Rights Act",
+    "fr": "Loi modifiant le Code criminel et la Loi canadienne sur les droits de la personne"
+  },
+  "number": "C-4",
+  "short_title": null,
+  "home_chamber": "C",
+  "law": false,
+  "status_code": "RoyalAssentGiven",
+  "status": {
+    "en": "Law (royal assent given)"
+  },
+  "sponsor_politician_url": "/politicians/david-lametti/",
+  "sponsor_politician_membership_url": "/politicians/memberships/5489/",
+  "text_url": null,
+  "vote_urls": ["/votes/44-1/20/", "/votes/44-1/37/"],
+  "private_member_bill": false,
+  "legisinfo_url": "https://www.parl.ca/legisinfo/en/bill/11760",
+  "url": "/bills/44-1/C-4/"
+}

@@ -1,0 +1,18 @@
+{
+  "_comment": "Recorded fixture from documented openparliament.ca API schema. NOT a live probe.",
+  "url": "/votes/44-1/20/",
+  "parliament_number": 44,
+  "session_number": 1,
+  "number": 20,
+  "date": "2021-12-16",
+  "description": {
+    "en": "3rd reading and adoption of Bill C-4, An Act to amend the Criminal Code and the Canadian Human Rights Act",
+    "fr": "3ième lecture et adoption du projet de loi C-4, Loi modifiant le Code criminel et la Loi canadienne sur les droits de la personne"
+  },
+  "result": "passed",
+  "yea_total": 263,
+  "nay_total": 63,
+  "paired_total": 0,
+  "bill_url": "/bills/44-1/C-4/",
+  "bill_vote_url": "/bills/44-1/C-4/votes/"
+}
